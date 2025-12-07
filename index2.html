@@ -1,0 +1,678 @@
+<!--
+How to run:
+1. Save this file as index.html in /d:/my first website/ (or any folder).
+2. Open index.html in a browser or use Live Server in VS Code.
+3. To reset saved notes open the console and run: localStorage.clear()
+
+Note: Place your hero image file named "hero-image.jpg" in the same folder as this index.html
+    (or change the file name below in the CSS variable --hero-image).
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sound Frequency’s Listener</title>
+  <style>
+    /* ===========================
+     Theme variables (change here)
+     =========================== */
+    :root{
+    --bg: #e9f5f4;
+    --card: #ffffff;
+    --muted: #51706a;
+    --accent: #6ec6b3;
+    --accent-2: #93d7c7;
+    --glass: rgba(255,255,255,0.6);
+    --text: #0b3a35;
+    --shadow: 0 6px 18px rgba(6,20,20,0.08);
+    --hero-image: url('hero-image.jpg'); /* <-- change filename here if you rename your hero image */
+    --max-width: 1100px;
+    --radius: 12px;
+    }
+    [data-theme="dark"]{
+    --bg: #061118;
+    --card: #072022;
+    --muted: #9ccabf;
+    --accent: #49b79b;
+    --accent-2: #2f8f7b;
+    --glass: rgba(10,20,20,0.6);
+    --text: #dffaf3;
+    --shadow: 0 8px 22px rgba(0,0,0,0.6);
+    }
+
+    /* ===========================
+     Basic layout & typography
+     =========================== */
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;}
+    body{background:linear-gradient(180deg,var(--bg),#e6f6f2);color:var(--text);-webkit-font-smoothing:antialiased}
+    .wrap{max-width:var(--max-width);margin:0 auto;padding:20px;display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    h1{margin:0;font-size:28px;letter-spacing:-0.5px}
+    .sub{color:var(--muted);font-size:13px}
+    /* Responsive */
+    @media (max-width:900px){ .wrap{grid-template-columns:1fr;padding:14px} .right-panel{order:2} }
+
+    /* ===========================
+     Hero banner (full screen feel)
+     =========================== */
+    .hero{
+    position:relative;height:360px;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);display:flex;align-items:center;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));
+    }
+    .hero .bg{
+    position:absolute;inset:0;background-size:cover;background-position:center center;transition:transform 0.15s linear;
+    will-change:transform;
+    }
+    /* gradient overlay + glow to improve text legibility */
+    .hero:before{
+    content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,20,20,0.18),rgba(6,20,20,0.05));
+    mix-blend-mode:multiply;pointer-events:none;
+    }
+    .hero .glow{
+    position:absolute;left:50%;top:38%;width:420px;height:420px;border-radius:50%;transform:translateX(-50%);filter:blur(80px);
+    background:radial-gradient(circle at 40% 40%, rgba(255,210,150,0.12), rgba(110,198,179,0.06));
+    pointer-events:none;
+    }
+    .hero .content{position:relative;padding:32px 30px;color:white;z-index:2;max-width:720px;}
+    .hero h2{margin:0;font-size:28px;letter-spacing:-0.3px;opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+    .hero p{margin-top:8px;color:rgba(255,255,255,0.9);opacity:0;transform:translateY(18px);transition:opacity .6s ease .15s,transform .6s ease .15s}
+
+    /* falling flowers */
+    .petals{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+    .petal{position:absolute;font-size:18px;will-change:transform,opacity;opacity:0.95;animation:fall linear infinite;filter:drop-shadow(0 6px 10px rgba(6,20,20,0.08))}
+    @keyframes fall{
+    0%{transform:translateY(-10vh) rotate(0deg);opacity:0}
+    10%{opacity:1}
+    100%{transform:translateY(110vh) rotate(360deg);opacity:0.9}
+    }
+
+    /* ===========================
+     Cards for frequencies
+     =========================== */
+    .card-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+    .card{background:linear-gradient(180deg,var(--card),rgba(255,255,255,0.6));padding:14px;border-radius:12px;box-shadow:var(--shadow);transition:transform .12s ease}
+    .card:focus-within,.card:hover{transform:translateY(-6px)}
+    .freq{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .freq .left{display:flex;flex-direction:column}
+    .hz{font-weight:700;font-size:18px}
+    .label{color:var(--muted);font-size:13px}
+    .desc{font-size:13px;color:var(--muted);margin-top:8px}
+    .controls{display:flex;gap:8px;margin-top:12px;align-items:center}
+    button{background:var(--accent);border:0;color:white;padding:8px 11px;border-radius:8px;cursor:pointer;font-weight:600;box-shadow:0 6px 12px rgba(0,0,0,0.06)}
+    button.secondary{background:transparent;color:var(--text);border:1px solid rgba(0,0,0,0.06)}
+    button:active{transform:scale(.98)}
+    button.small{padding:6px 8px;font-size:13px;border-radius:8px}
+    .notes{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+    textarea{min-height:64px;padding:8px;border-radius:8px;border:1px solid rgba(6,20,20,0.06);resize:vertical;font-size:14px;background:transparent;color:var(--text)}
+    .saved-badge{display:inline-block;background:var(--accent-2);color:#043;padding:6px 8px;border-radius:999px;font-weight:700;font-size:12px;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s}
+
+    /* right panel */
+    .right-panel{position:relative;display:flex;flex-direction:column;gap:12px}
+    .panel{background:var(--card);padding:14px;border-radius:12px;box-shadow:var(--shadow);}
+
+    /* footer player */
+    .player{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:linear-gradient(90deg,var(--glass),rgba(255,255,255,0.04));backdrop-filter:blur(6px);padding:8px 14px;border-radius:999px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow);z-index:60}
+    .player .meta{font-size:13px}
+    .player button{padding:6px 10px}
+
+    /* subtle entrance for content blocks */
+    .appear{opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease}
+    .appear.visible{opacity:1;transform:translateY(0)}
+
+    /* theme toggle */
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+    /* hide interactive controls when printing */
+    @media print{
+    .player,.controls,button,textarea,input[type="file"],.save-buttons{display:none !important}
+    body{background:white;color:black}
+    .card{box-shadow:none;border:1px solid #ddd}
+    }
+
+    /* small helpers */
+    .muted{color:var(--muted);font-size:13px}
+    .tiny{font-size:12px;color:var(--muted)}
+    .space{height:8px}
+    /* accessible focus */
+    button:focus,textarea:focus,input:focus{outline:3px solid rgba(110,198,179,0.25);outline-offset:2px}
+  </style>
+</head>
+<body>
+  <!-- Welcome "Sita ram" overlay animation -->
+  <div id="welcome" aria-hidden="true" style="position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;padding-top:80px;pointer-events:none">
+    <div id="welcomeText" style="background:linear-gradient(90deg,var(--accent),var(--accent-2));padding:20px 28px;border-radius:10px;color:white;font-weight:800;font-size:32px;box-shadow:var(--shadow);transform:translateY(-200%);opacity:1;transition:transform .6s cubic-bezier(.2,.9,.2,1),opacity .4s;">
+    Sita ram
+    </div>
+  </div>
+
+  <div style="max-width:var(--max-width);margin:18px auto;padding:0 18px;">
+    <header>
+    <div>
+      <h1>Sound Frequency’s Listener</h1>
+      <div class="sub">Gentle tones • notes per day • synth or recorded files</div>
+    </div>
+    <div class="row">
+      <label class="tiny" for="date">Day:</label>
+      <input id="date" type="date" aria-label="Select date" style="padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)"/>
+      <button id="saveAll" class="small" aria-label="Save all notes for this date">Save All</button>
+      <button id="exportDay" class="small" aria-label="Export notes for this date">Export CSV</button>
+      <button id="clearDay" class="small" aria-label="Clear notes for this date">Clear Day</button>
+      <button id="themeToggle" class="small" aria-label="Toggle light or dark theme">Toggle Theme</button>
+    </div>
+    </header>
+
+    <main class="wrap" role="main">
+    <!-- Left: frequency list -->
+    <section>
+      <div class="card panel appear" style="overflow:visible">
+        <strong>Top 10 Healing Frequencies</strong>
+        <div class="tiny">Click Play to hear a synthesized pure tone. Use Save to store notes per day.</div>
+      </div>
+
+      <div id="list" class="card-list" aria-live="polite" style="margin-top:12px"></div>
+    </section>
+
+    <!-- Right: hero/info -->
+    <aside class="right-panel">
+      <div class="hero panel" role="img" aria-label="Nature background with soft glow" id="hero">
+        <!-- background image (or fallback SVG) -->
+        <div id="heroBg" class="bg" style="background-image: var(--hero-image);"></div>
+        <!-- glow for subject -->
+        <div class="glow"></div>
+        <!-- falling petals / flowers -->
+        <div class="petals" id="petals"></div>
+
+        <div class="content">
+        <h2 id="heroTitle">Sound Frequency’s Listener</h2>
+        <p id="heroSub">Explore the top healing tones. Play synthesized sine tones or recorded files (if provided).</p>
+        <div class="space"></div>
+        <div class="row">
+          <label class="tiny" for="ambientToggle">Ambient background:</label>
+          <input id="ambientToggle" type="checkbox" aria-label="Toggle ambient background audio"/>
+          <input id="ambientFile" type="file" accept="audio/*" aria-label="Upload ambient audio" style="display:none"/>
+          <button id="uploadAmbient" class="small secondary" aria-label="Upload ambient track">Upload Ambient</button>
+        </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <strong>Quick controls</strong>
+        <div class="space"></div>
+        <div class="tiny">Keyboard: Enter activates Play/Stop on focused buttons. Undo: Ctrl/Cmd+Z to restore previous saved state for selected date.</div>
+        <div class="space"></div>
+        <div class="row">
+          <button id="undoBtn" class="small" aria-label="Undo last save">Undo (Ctrl/Cmd+Z)</button>
+          <button id="printBtn" class="small secondary" onclick="window.print()" aria-label="Print friendly view">Print</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- fixed bottom player -->
+  <div class="player" id="player" aria-live="polite" style="display:none">
+    <div class="meta" id="playerMeta">No tone</div>
+    <div style="flex:1"></div>
+    <button id="playerToggle" class="small" aria-label="Pause or resume tone">Pause</button>
+  </div>
+
+  <!-- small toast area -->
+  <div id="toast" style="position:fixed;right:16px;bottom:90px;z-index:90"></div>
+
+  <!-- =========================
+       Main JavaScript
+       - Preserves all original functionality
+       - Added small code for responsive nav toggle
+       - Beginner comments included for where to change data and settings
+       ========================= -->
+  <script>
+    // BEGIN: Responsive nav toggle (small JS, very simple)
+    const navToggle = document.getElementById('navToggle');
+    const topNav = document.getElementById('topNav');
+    navToggle && navToggle.addEventListener('click', ()=>{
+      topNav.classList.toggle('show');
+    });
+
+    /*****************************************************************
+     *  DATA: Frequencies list (change here to modify items)
+     *  Each item: {hz: Number, label: String, benefit: String, audio: String|null}
+     *  If you add audio files, place them next to this index.html and
+     *  set audio:'528hz.mp3' (see "How to insert my audio files" below).
+     *****************************************************************/
+    const FREQUENCIES = [
+      {hz:174,label:"174 Hz",benefit:"Pain relief",audio:null},
+      {hz:285,label:"285 Hz",benefit:"Energy healing",audio:null},
+      {hz:396,label:"396 Hz",benefit:"Removing fear",audio:null},
+      {hz:417,label:"417 Hz",benefit:"Emotional balance",audio:null},
+      {hz:528,label:"528 Hz",benefit:"DNA repair",audio:null},
+      {hz:639,label:"639 Hz",benefit:"Relationship harmony",audio:null},
+      {hz:741,label:"741 Hz",benefit:"Detox mind",audio:null},
+      {hz:852,label:"852 Hz",benefit:"Awakening intuition",audio:null},
+      {hz:963,label:"963 Hz",benefit:"Divine connection",audio:null},
+      {hz:2000,label:"2000 Hz",benefit:"Deep meditation",audio:null},
+    ];
+    /* Example: to use recorded audio file for 528 Hz:
+     {hz:528,label:"528 Hz",benefit:"DNA repair",audio:"528hz.mp3"}
+     Place 528hz.mp3 in the same folder as index.html
+    */
+
+    // Simple helper for element creation
+    function el(tag,props={},children=[]){
+      const e=document.createElement(tag);
+      for(const k in props) if(k==='class') e.className=props[k]; else if(k==='html') e.innerHTML=props[k]; else e.setAttribute(k,props[k]);
+      for(const c of children) e.appendChild(c);
+      return e;
+    }
+
+    // Small toast messages
+    function toast(msg,ms=1800){
+      const t=document.createElement('div'); t.textContent=msg;
+      t.style.background='linear-gradient(90deg,var(--accent),var(--accent-2))';
+      t.style.color='white'; t.style.padding='8px 12px'; t.style.borderRadius='8px'; t.style.boxShadow='var(--shadow)';
+      t.style.marginTop='8px'; t.style.opacity='0'; t.style.transition='opacity .22s, transform .22s';
+      document.getElementById('toast').appendChild(t);
+      requestAnimationFrame(()=>{ t.style.opacity='1'; t.style.transform='translateY(-6px)'; });
+      setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateY(0)'; setTimeout(()=>t.remove(),220); },ms);
+    }
+
+    // Accessibility: allow Enter on focused buttons
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Enter' && document.activeElement && document.activeElement.tagName==='BUTTON'){
+        document.activeElement.click();
+      }
+      // Undo: Ctrl/Cmd+Z
+      if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){
+        e.preventDefault();
+        undoLast();
+      }
+    });
+
+    // Save state stack for undo (one-step)
+    let undoStack = null;
+
+    // Date handling
+    const dateInput = document.getElementById('date');
+    const today = new Date().toISOString().slice(0,10);
+    dateInput.value = today;
+
+    // localStorage key prefix
+    const KEY_PREFIX = 'soundfreq-';
+
+    // attempt to load saved state for a date
+    function storageKeyFor(date){ return KEY_PREFIX + date; }
+    function loadDay(date){
+      const raw = localStorage.getItem(storageKeyFor(date));
+      return raw ? JSON.parse(raw) : {};
+    }
+    function saveDay(date, data){
+      // push previous state for undo
+      undoStack = loadDay(date);
+      localStorage.setItem(storageKeyFor(date), JSON.stringify(data));
+    }
+
+    // Build cards
+    const list = document.getElementById('list');
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // manage currently playing (one at a time)
+    let current = {id:null, type:null, oscillator:null, gain:null, audioEl:null, hz:null, label:null, playing:false};
+
+    // create UI for each frequency
+    function createCard(item, idx){
+      const card = el('div',{class:'card appear',tabindex:0});
+      const freqRow = el('div',{class:'freq'});
+      const left = el('div',{class:'left'});
+      left.appendChild(el('div',{class:'hz',html:`${item.label}`}));
+      left.appendChild(el('div',{class:'label',html:item.benefit}));
+      freqRow.appendChild(left);
+
+      // type switch if audio available (display only)
+      const controls = el('div',{class:'controls'});
+      const playBtn = el('button',{class:'small',ariaLabel:`Play ${item.label}`,title:'Play (Enter)',html:'Play'});
+      const stopBtn = el('button',{class:'small secondary',ariaLabel:`Stop ${item.label}`,html:'Stop'});
+      const savedBadge = el('span',{class:'saved-badge',html:'Saved'});
+      controls.appendChild(playBtn);
+      controls.appendChild(stopBtn);
+      controls.appendChild(savedBadge);
+
+      // textarea and save buttons
+      const notes = el('div',{class:'notes'});
+      const ta = el('textarea',{placeholder:'Your notes / feelings... (auto-saves on blur)',ariaLabel:`Notes for ${item.label}`});
+      const saveBtn = el('button',{class:'small',html:'Save',ariaLabel:`Save note for ${item.label}`});
+      const areaBtns = el('div',{class:'save-buttons',style:'display:flex;gap:8px;align-items:center'});
+      areaBtns.appendChild(saveBtn);
+      notes.appendChild(ta);
+      notes.appendChild(areaBtns);
+
+      // append
+      card.appendChild(freqRow);
+      card.appendChild(el('div',{class:'desc',html:item.benefit}));
+      card.appendChild(controls);
+      card.appendChild(notes);
+
+      // restore saved note for initial date
+      function restoreFor(date){
+        const data = loadDay(date) || {};
+        const note = (data[item.label] && data[item.label].note) ? data[item.label].note : '';
+        ta.value = note || '';
+      }
+
+      // save note for a date
+      function saveFor(date){
+        const key = storageKeyFor(date);
+        const todayData = loadDay(date);
+        // store previous for undo
+        undoStack = {...todayData};
+        todayData[item.label] = {note: ta.value || ''};
+        localStorage.setItem(key, JSON.stringify(todayData));
+        // show saved badge briefly
+        savedBadge.style.opacity = '1';
+        savedBadge.style.transform = 'translateY(0)';
+        setTimeout(()=>{ savedBadge.style.opacity='0'; savedBadge.style.transform='translateY(-6px)'; },1000);
+        toast('Saved');
+      }
+
+      // auto-save on blur
+      ta.addEventListener('blur',()=>{
+        saveFor(dateInput.value);
+      });
+
+      saveBtn.addEventListener('click',()=> saveFor(dateInput.value));
+
+      // small helper to cleanly stop whatever is playing
+      function stopCurrent(){
+        if(current.playing){
+          if(current.type === 'synth' && current.oscillator){
+            // gentle fade out
+            const g = current.gain;
+            g.gain.cancelScheduledValues(audioCtx.currentTime);
+            g.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
+            setTimeout(()=>{ try{ current.oscillator.stop(); }catch(e){} current.oscillator=null; current.playing=false; updatePlayer(); },320);
+          } else if(current.type === 'audio' && current.audioEl){
+            current.audioEl.pause(); current.audioEl.currentTime=0; current.playing=false; updatePlayer();
+          }
+        }
+      }
+
+      function startSynth(hz,label){
+        // stop existing
+        stopCurrent();
+        // create oscillator + gain with gentle ramp
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = hz;
+        g.gain.value = 0.0001;
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start();
+        // ramp in
+        g.gain.exponentialRampToValueAtTime(0.2, audioCtx.currentTime + 0.6);
+        current = {id:idx,type:'synth',oscillator:osc,gain:g,audioEl:null,hz:hz,label:label,playing:true};
+        updatePlayer();
+      }
+
+      function startAudioFile(src,label){
+        stopCurrent();
+        const audio = new Audio(src);
+        audio.loop = true;
+        audio.volume = 0.6;
+        audio.crossOrigin = "anonymous";
+        audio.play();
+        current = {id:idx,type:'audio',oscillator:null,gain:null,audioEl:audio,hz:null,label:label,playing:true};
+        updatePlayer();
+      }
+
+      // Play button behaviour:
+      playBtn.addEventListener('click',async ()=>{
+        // resume audio context on user gesture if suspended
+        if(audioCtx.state === 'suspended') await audioCtx.resume();
+
+        // prefer recorded file if provided (but our data items mostly have null)
+        if(item.audio){
+          startAudioFile(item.audio,item.label);
+        } else {
+          startSynth(item.hz,item.label);
+        }
+      });
+
+      stopBtn.addEventListener('click',()=>{
+        if(current.id===idx){
+          stopCurrent();
+        } else {
+          // nothing or different playing
+          stopCurrent();
+        }
+      });
+
+      // expose restore function
+      card.restoreFor = restoreFor;
+      list.appendChild(card);
+      return {card,ta,saveFor,restoreFor};
+    }
+
+    // Build all cards and keep references
+    const cardRefs = FREQUENCIES.map((f,i)=>createCard(f,i));
+
+    // load initial notes for selected date
+    function loadAllFor(date){
+      const data = loadDay(date);
+      cardRefs.forEach(({restoreFor},i)=>restoreFor(date));
+    }
+    loadAllFor(dateInput.value);
+
+    // Save All button
+    document.getElementById('saveAll').addEventListener('click',()=>{
+      const date = dateInput.value;
+      const payload = {};
+      cardRefs.forEach(({ta},i)=>{
+        if(ta.value) payload[FREQUENCIES[i].label] = {note:ta.value};
+      });
+      // push undo
+      undoStack = loadDay(date);
+      localStorage.setItem(storageKeyFor(date), JSON.stringify(payload));
+      toast('All saved');
+    });
+
+    // Clear Day
+    document.getElementById('clearDay').addEventListener('click',()=>{
+      const date = dateInput.value;
+      if(confirm('Clear all notes for ' + date + '? This will delete saved notes for that day.')){
+        undoStack = loadDay(date);
+        localStorage.removeItem(storageKeyFor(date));
+        cardRefs.forEach(({ta})=>ta.value='');
+        toast('Day cleared');
+      }
+    });
+
+    // Export Day CSV
+    document.getElementById('exportDay').addEventListener('click',()=>{
+      const date = dateInput.value;
+      const data = loadDay(date);
+      // build CSV
+      let csv = 'Frequency,Label,Note\n';
+      FREQUENCIES.forEach(f=>{
+        const note = (data[f.label] && data[f.label].note) ? data[f.label].note.replace(/\n/g,' ') : '';
+        csv += `${f.hz},${JSON.stringify(f.label)},${JSON.stringify(note)}\n`;
+      });
+      const blob = new Blob([csv],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `soundfreq-${date}.csv`; document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      toast('CSV exported');
+    });
+
+    // Undo
+    document.getElementById('undoBtn').addEventListener('click', undoLast);
+    function undoLast(){
+      const date = dateInput.value;
+      if(!undoStack){ toast('Nothing to undo'); return; }
+      localStorage.setItem(storageKeyFor(date), JSON.stringify(undoStack));
+      // reload notes
+      cardRefs.forEach(({ta})=>{
+        const data = loadDay(date);
+      });
+      // repopulate UI
+      cardRefs.forEach(({ta},i)=>{
+        const data = loadDay(date) || {};
+        ta.value = (data[FREQUENCIES[i].label] && data[FREQUENCIES[i].label].note) ? data[FREQUENCIES[i].label].note : '';
+      });
+      toast('Restored previous state');
+      undoStack = null; // one-step only
+    }
+
+    // Date change: load day notes
+    dateInput.addEventListener('change',()=>{
+      loadAllFor(dateInput.value);
+    });
+
+    // Update player UI
+    const player = document.getElementById('player');
+    const playerMeta = document.getElementById('playerMeta');
+    const playerToggle = document.getElementById('playerToggle');
+    function updatePlayer(){
+      if(current.playing){
+        player.style.display='flex';
+        playerMeta.textContent = current.label + (current.hz ? ' • ' + current.hz + 'Hz' : '');
+        playerToggle.textContent = 'Pause';
+      } else {
+        player.style.display='none';
+        playerMeta.textContent = 'No tone';
+      }
+    }
+    playerToggle.addEventListener('click',()=>{
+      if(!current.playing) return;
+      if(current.type === 'synth' && current.gain){
+        // toggle pause by ramping down/up
+        current.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+        current.gain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+        current.playing = false;
+        updatePlayer();
+      } else if(current.type === 'audio' && current.audioEl){
+        if(current.audioEl.paused){ current.audioEl.play(); current.playing=true; updatePlayer(); } else { current.audioEl.pause(); current.playing=false; updatePlayer(); }
+      }
+    });
+
+    // Hero parallax on mousemove / device orientation
+    const hero = document.getElementById('hero');
+    const heroBg = document.getElementById('heroBg');
+    function parallax(e){
+      let x=0,y=0;
+      if(e.touches && e.touches[0]){ x = e.touches[0].clientX; y = e.touches[0].clientY; }
+      else if(e.clientX!==undefined){ x=e.clientX; y=e.clientY; }
+      const cx = window.innerWidth/2, cy = hero.getBoundingClientRect().top + hero.offsetHeight/2;
+      const dx = (x - cx) / cx;
+      const dy = (y - cy) / cy;
+      heroBg.style.transform = `translate(${dx * 6}px, ${dy * 6}px) scale(1.04)`;
+      // subtle content move
+      const content = hero.querySelector('.content');
+      if(content) content.style.transform = `translate(${dx * 4}px, ${dy * 4}px)`;
+    }
+    window.addEventListener('mousemove',parallax);
+    window.addEventListener('touchmove',parallax);
+
+    // Device tilt support (optional)
+    if(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function'){
+      // iOS requires permission; we leave this off by default to avoid prompt
+    } else {
+      window.addEventListener('deviceorientation',e=>{
+        const dx = (e.gamma || 0) / 30;
+        const dy = (e.beta || 0) / 30;
+        heroBg.style.transform = `translate(${dx * 10}px, ${dy * 8}px) scale(1.04)`;
+      });
+    }
+
+    // Gentle entrance animations after welcome screen
+    document.addEventListener('DOMContentLoaded',()=>{
+      // reveal hero title after welcome
+      setTimeout(()=>{ document.getElementById('heroTitle').style.opacity=1; document.getElementById('heroTitle').style.transform='translateY(0)'; document.getElementById('heroSub').style.opacity=1; document.getElementById('heroSub').style.transform='translateY(0)'; },2200);
+      // reveal cards
+      setTimeout(()=>{ document.querySelectorAll('.appear').forEach((el,i)=>setTimeout(()=>el.classList.add('visible'), i*80)); },2300);
+    });
+
+    // Welcome overlay animation (kept for fidelity to original)
+    (function welcomeAnim(){
+      const w = document.getElementById('welcomeText');
+      if(!w) return;
+      setTimeout(()=>{ w.style.transform='translateY(0)'; },100); // drop in (.6s CSS)
+      // after 1.5s total, fade away
+      setTimeout(()=>{ w.style.transition='opacity .5s'; w.style.opacity='0'; document.getElementById('welcome').style.pointerEvents='none'; setTimeout(()=>{ document.getElementById('welcome').remove(); },600); }, 1600);
+    })();
+
+    // Falling petals: create a few elements to animate lightly
+    (function makePetals(){
+      const parent = document.getElementById('petals');
+      const emojis = ['🌸','✿','❀'];
+      for(let i=0;i<8;i++){
+        const span = document.createElement('div');
+        span.className='petal';
+        span.style.left = (Math.random()*100)+'%';
+        span.style.animationDuration = (6+Math.random()*6)+'s';
+        span.style.animationDelay = (Math.random()*4)+'s';
+        span.style.fontSize = (12 + Math.random()*20) + 'px';
+        span.style.transform = `translateY(-10vh) rotate(${Math.random()*360}deg)`;
+        span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+        parent.appendChild(span);
+      }
+    })();
+
+    // Light/Dark theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click',()=>{
+      const html = document.documentElement;
+      if(html.getAttribute('data-theme')==='dark'){ html.removeAttribute('data-theme'); localStorage.removeItem('soundfreq-theme'); }
+      else { html.setAttribute('data-theme','dark'); localStorage.setItem('soundfreq-theme','dark'); }
+    });
+    // init theme from storage
+    if(localStorage.getItem('soundfreq-theme')==='dark') document.documentElement.setAttribute('data-theme','dark');
+
+    // Ambient background toggle & upload
+    let ambientAudio = null;
+    const ambientToggle = document.getElementById('ambientToggle');
+    const ambientFileInput = document.getElementById('ambientFile');
+    document.getElementById('uploadAmbient').addEventListener('click',()=> ambientFileInput.click());
+    ambientFileInput.addEventListener('change', e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    if(ambientAudio){ ambientAudio.pause(); ambientAudio=null; }
+    ambientAudio = new Audio(URL.createObjectURL(file));
+    ambientAudio.loop = true; ambientAudio.volume = 0.25;
+    toast('Ambient uploaded (enable via toggle)');
+    });
+    ambientToggle.addEventListener('change',()=>{
+    if(ambientToggle.checked){
+      if(!ambientAudio){ toast('Upload an ambient file first'); ambientToggle.checked=false; return; }
+      ambientAudio.play();
+    } else {
+      if(ambientAudio) ambientAudio.pause();
+    }
+    });
+
+    // Print friendly: nothing else
+
+    // How to insert my audio files (simple instructions visible to devs):
+    // - Place audio files (e.g., 528hz.mp3) in the same folder as index.html
+    // - Edit the FREQUENCIES array above and set audio:'528hz.mp3' for that frequency
+    // - The UI will prefer recorded file playback if audio is provided.
+
+    // Where to change the frequency list:
+    // - At the top in the FREQUENCIES constant (start/end of the array).
+
+    // Where to replace the hero image filename:
+    // - In CSS at :root --hero-image, or replace the file named hero-image.jpg in the project root.
+
+    // How to switch from synthesized tone to audio file playback:
+    // - Set the audio property on a frequency item to the filename. The card will play the file instead of synth.
+
+    // How to clear saved data:
+    // - In console run: localStorage.clear()  (this will remove all saved notes and settings)
+
+    // Print-ready export of CSV is implemented in Export Day.
+
+    // Final small initialization: restore UI notes for selected date
+    loadAllFor(dateInput.value);
+
+    // Ensure color contrast and accessible sizes: many buttons are padded and use variables near top for easy change.
+
+  </script>
+</body>
+</html>
